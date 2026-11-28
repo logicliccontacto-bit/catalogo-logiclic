@@ -102,6 +102,19 @@ footer b{color:var(--yellow)}
 .cat-toggle .chev{transition:transform .2s;font-size:11px}
 .cat-toggle.open .chev{transform:rotate(180deg)}
 .filterpanel{margin-top:4px}
+.panel-step.hidden{display:none!important}
+.cat-list{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;margin-top:8px}
+.cat-item{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13.5px;font-weight:600;padding:11px 14px;border-radius:10px;cursor:pointer;font-family:inherit}
+.cat-item:hover{border-color:var(--blue)}
+.cat-item.active{border-color:var(--blue);background:#eaf3fd;color:var(--blue)}
+.cat-item span{color:var(--muted);font-weight:500;font-size:12.5px}
+.back-btn{display:inline-flex;align-items:center;gap:4px;border:none;background:none;color:var(--blue);font-weight:700;font-size:13px;padding:4px 0 10px;cursor:pointer;font-family:inherit}
+.brand-checks{display:flex;flex-direction:column;gap:2px;max-height:45vh;overflow-y:auto;margin-bottom:12px}
+.brand-check{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);padding:8px 4px;cursor:pointer}
+.brand-check input{width:17px;height:17px;accent-color:var(--blue);flex:0 0 auto}
+.brand-check .bname{flex:1}
+.brand-check .bcount{color:var(--muted);font-size:12px}
+.close-panel-btn{width:100%;border:none;border-radius:10px;padding:11px;background:linear-gradient(90deg,var(--blue),var(--blue2));color:#fff;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit}
 @media print{.cat-toggle{display:none!important}}
 .origins{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .origins::-webkit-scrollbar{display:none}
@@ -161,23 +174,19 @@ footer b{color:var(--yellow)}
 </select></div>
 </div>
 <div class="filterpanel hidden" id="filterPanel">
-<div class="filtergroup">
+<div class="panel-step" id="stepCategories">
 <div class="origins" id="origins"></div>
 <div class="scrollrow">
 <button class="scroll-arrow rowarrow" data-target="macros" data-dir="-1" type="button" aria-label="Anterior">‹</button>
 <div class="macros" id="macros"></div>
 <button class="scroll-arrow rowarrow" data-target="macros" data-dir="1" type="button" aria-label="Siguiente">›</button>
 </div>
-<div class="scrollrow">
-<button class="scroll-arrow rowarrow" data-target="filters" data-dir="-1" type="button" aria-label="Anterior">‹</button>
-<div class="filters" id="filters"></div>
-<button class="scroll-arrow rowarrow" data-target="filters" data-dir="1" type="button" aria-label="Siguiente">›</button>
+<div class="cat-list" id="filters"></div>
 </div>
-<div class="scrollrow hidden" id="brandsRow">
-<button class="scroll-arrow rowarrow" data-target="brands" data-dir="-1" type="button" aria-label="Anterior">‹</button>
-<div class="filters" id="brands"></div>
-<button class="scroll-arrow rowarrow" data-target="brands" data-dir="1" type="button" aria-label="Siguiente">›</button>
-</div>
+<div class="panel-step hidden" id="stepBrands">
+<button class="back-btn" id="backToCategories" type="button">‹ Categorías</button>
+<div class="brand-checks" id="brands"></div>
+<button class="close-panel-btn" id="closePanel" type="button">Ver resultados</button>
 </div>
 </div>
 </div></div>
@@ -3282,7 +3291,7 @@ footer b{color:var(--yellow)}
   var currentOrigin = 'all';
   var currentMacro = 'all';
   var currentCat = 'all';
-  var currentBrand = 'all';
+  var currentBrands = new Set();
   var currentSort = 'default';
 
   function renderBrands(){
@@ -3292,17 +3301,13 @@ footer b{color:var(--yellow)}
     var counts = {};
     scoped.forEach(function(c){ counts[c.brand] = (counts[c.brand]||0)+1; });
     var names = Object.keys(counts).sort();
-    if(names.length < 2){
-      brandsEl.innerHTML = '';
-      brandsRowEl.classList.add('hidden');
-      currentBrand = 'all';
+    currentBrands = new Set();
+    if(names.length === 0){
+      brandsEl.innerHTML = '<p class="cart-empty">Sin marcas identificadas en esta categoría</p>';
       return;
     }
-    brandsRowEl.classList.remove('hidden');
-    var list = [{id:'all', title:'Todas las marcas', count:scoped.length}];
-    names.forEach(function(b){ list.push({id:b, title:b, count:counts[b]}); });
-    brandsEl.innerHTML = list.map(function(c){
-      return '<button class="fbtn'+(c.id===currentBrand?' active':'')+'" data-brand-filter="'+c.id+'">'+c.title+' <span>('+c.count+')</span></button>';
+    brandsEl.innerHTML = names.map(function(b){
+      return '<label class="brand-check"><input type="checkbox" value="'+b+'"><span class="bname">'+b+'</span><span class="bcount">('+counts[b]+')</span></label>';
     }).join('');
   }
 
@@ -3343,7 +3348,7 @@ footer b{color:var(--yellow)}
       cats.push({id:sec.id, title:sec.querySelector('h2').textContent.trim(), count:sec.querySelectorAll('.card').length});
     });
     filtersEl.innerHTML = cats.map(function(c){
-      return '<button class="fbtn'+(c.id===currentCat?' active':'')+'" data-cat="'+c.id+'">'+c.title+' <span>('+c.count+')</span></button>';
+      return '<button type="button" class="cat-item'+(c.id===currentCat?' active':'')+'" data-cat="'+c.id+'">'+c.title+' <span>('+c.count+')</span></button>';
     }).join('');
   }
 
@@ -3363,7 +3368,8 @@ footer b{color:var(--yellow)}
         for(var i=0;i<cardEls.length;i++){
           var cardEl = cardEls[i];
           var matches = !searchQuery || (cardEl.getAttribute('data-search')||'').indexOf(searchQuery) > -1;
-          var brandOk = currentBrand==='all' || cardEl.getAttribute('data-brand')===currentBrand;
+          var cardBrand = cardEl.getAttribute('data-brand');
+          var brandOk = currentBrands.size===0 || (cardBrand && currentBrands.has(cardBrand));
           var show = baseVisible && matches && brandOk;
           cardEl.classList.toggle('hidden', !show);
           if(show){ anyCardVisible = true; totalVisible++; }
@@ -3380,7 +3386,7 @@ footer b{color:var(--yellow)}
       resultCount.classList.remove('hidden');
       var list = cards.filter(function(c){
         var matches = !searchQuery || (c.el.getAttribute('data-search')||'').indexOf(searchQuery) > -1;
-        var brandOk = currentBrand==='all' || c.brand===currentBrand;
+        var brandOk = currentBrands.size===0 || (c.brand && currentBrands.has(c.brand));
         return matches && brandOk && (currentOrigin==='all' || c.originId===currentOrigin) && (currentMacro==='all' || c.macroId===currentMacro) && (currentCat==='all' || c.catId===currentCat);
       });
       list = list.slice().sort(function(a,b){ return currentSort==='asc' ? a.price-b.price : b.price-a.price; });
@@ -3500,8 +3506,13 @@ footer b{color:var(--yellow)}
   var catToggle = document.getElementById('catToggle');
   var filterPanel = document.getElementById('filterPanel');
   catToggle.addEventListener('click', function(){
+    var opening = filterPanel.classList.contains('hidden');
     filterPanel.classList.toggle('hidden');
     catToggle.classList.toggle('open');
+    if(opening){
+      document.getElementById('stepBrands').classList.add('hidden');
+      document.getElementById('stepCategories').classList.remove('hidden');
+    }
   });
 
   originsEl.addEventListener('click', function(e){
@@ -3510,7 +3521,7 @@ footer b{color:var(--yellow)}
     currentOrigin = btn.getAttribute('data-origin');
     currentMacro = 'all';
     currentCat = 'all';
-    currentBrand = 'all';
+    currentBrands = new Set();
     renderOrigins();
     renderMacros();
     renderFilters();
@@ -3531,7 +3542,7 @@ footer b{color:var(--yellow)}
     if(!btn) return;
     currentMacro = btn.getAttribute('data-macro');
     currentCat = 'all';
-    currentBrand = 'all';
+    currentBrands = new Set();
     renderMacros();
     renderFilters();
     renderBrands();
@@ -3539,13 +3550,31 @@ footer b{color:var(--yellow)}
   });
 
   filtersEl.addEventListener('click', function(e){
-    var btn = e.target.closest('.fbtn');
+    var btn = e.target.closest('.cat-item');
     if(!btn) return;
     currentCat = btn.getAttribute('data-cat');
-    currentBrand = 'all';
-    filtersEl.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b===btn); });
+    filtersEl.querySelectorAll('.cat-item').forEach(function(b){ b.classList.toggle('active', b===btn); });
     renderBrands();
     render();
+    document.getElementById('stepCategories').classList.add('hidden');
+    document.getElementById('stepBrands').classList.remove('hidden');
+  });
+
+  brandsEl.addEventListener('change', function(e){
+    var box = e.target.closest('input[type="checkbox"]');
+    if(!box) return;
+    if(box.checked) currentBrands.add(box.value); else currentBrands.delete(box.value);
+    render();
+  });
+
+  document.getElementById('backToCategories').addEventListener('click', function(){
+    document.getElementById('stepBrands').classList.add('hidden');
+    document.getElementById('stepCategories').classList.remove('hidden');
+  });
+
+  document.getElementById('closePanel').addEventListener('click', function(){
+    filterPanel.classList.add('hidden');
+    catToggle.classList.remove('open');
   });
 
   sortSel.addEventListener('change', function(){
