@@ -98,6 +98,11 @@ footer b{color:var(--yellow)}
 .mbtn span{font-weight:600;opacity:.85}
 .mbtn:hover{opacity:.8}
 .mbtn.active{opacity:1;background:linear-gradient(90deg,var(--blue),var(--blue2));border-color:transparent}
+.cat-toggle{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:13.5px;padding:8px 14px;border-radius:10px;cursor:pointer;font-family:inherit}
+.cat-toggle .chev{transition:transform .2s;font-size:11px}
+.cat-toggle.open .chev{transform:rotate(180deg)}
+.filterpanel{margin-top:4px}
+@media print{.cat-toggle{display:none!important}}
 .origins{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .origins::-webkit-scrollbar{display:none}
 .obtn{flex:0 0 auto;white-space:nowrap;border:none;border-radius:99px;padding:9px 16px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;color:#fff;background:var(--navy);opacity:.55}
@@ -148,6 +153,14 @@ footer b{color:var(--yellow)}
 <div class="toolbar"><div class="wrap">
 <div class="searchbar"><input id="searchInput" type="text" placeholder="Buscar productos..." autocomplete="off"><button class="search-btn" type="button" aria-label="Buscar">🔍</button></div>
 <div class="toolbar-row">
+<button class="cat-toggle" id="catToggle" type="button">Categorías <span class="chev">▾</span></button>
+<div class="sortbox"><label for="sortSel">Ordenar</label><select id="sortSel">
+<option value="default">Por defecto</option>
+<option value="asc">Precio: menor a mayor</option>
+<option value="desc">Precio: mayor a menor</option>
+</select></div>
+</div>
+<div class="filterpanel hidden" id="filterPanel">
 <div class="filtergroup">
 <div class="origins" id="origins"></div>
 <div class="scrollrow">
@@ -166,11 +179,6 @@ footer b{color:var(--yellow)}
 <button class="scroll-arrow rowarrow" data-target="brands" data-dir="1" type="button" aria-label="Siguiente">›</button>
 </div>
 </div>
-<div class="sortbox"><label for="sortSel">Ordenar</label><select id="sortSel">
-<option value="default">Por defecto</option>
-<option value="asc">Precio: menor a mayor</option>
-<option value="desc">Precio: mayor a menor</option>
-</select></div>
 </div>
 </div></div>
 <main class="wrap">
@@ -3487,6 +3495,13 @@ footer b{color:var(--yellow)}
     searchQuery = searchInput.value.trim().toLowerCase();
     renderBrands();
     render();
+  });
+
+  var catToggle = document.getElementById('catToggle');
+  var filterPanel = document.getElementById('filterPanel');
+  catToggle.addEventListener('click', function(){
+    filterPanel.classList.toggle('hidden');
+    catToggle.classList.toggle('open');
   });
 
   originsEl.addEventListener('click', function(e){
